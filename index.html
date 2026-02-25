@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>六合彩最近200期｜下載Excel + 統計</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Noto Sans",sans-serif;line-height:1.5;margin:0;background:#f7f7fb;color:#222}
+    header{background:#135; color:#fff; padding:16px 20px}
+    header h1{font-size:20px;margin:0}
+    main{padding:20px; max-width:1100px; margin:0 auto}
+    .card{background:#fff;border:1px solid #e6e6ef;border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:16px}
+    .card header{background:transparent;color:#222;border-bottom:1px solid #eee;padding:14px 16px}
+    .card .content{padding:14px 16px}
+    .row{display:flex; gap:16px; flex-wrap:wrap}
+    .row .col{flex:1 1 480px}
+    button{background:#0b67d4;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
+    button[disabled]{opacity:.5;cursor:not-allowed}
+    .muted{color:#555}
+    table{width:100%;border-collapse:collapse}
+    thead th{position:sticky; top:0; background:#fafafe;}
+    th,td{border-bottom:1px solid #eee;padding:8px 10px;text-align:left}
+    tbody tr:hover{background:#fafcff}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#eef3ff;color:#0b67d4;font-weight:700}
+    .badge{display:inline-block;padding:2px 8px;border-radius:6px;background:#f0f0f4}
+    .grid{display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px}
+    .src{font-size:13px}
+    .ok{color:#0a7d26}
+    .err{color:#b00020}
+    .flex{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .spacer{flex:1 1 auto} /* pushes right-side items */
+    input[type=number]{width:80px;padding:6px 8px;border:1px solid #dcdce6;border-radius:6px}
+    footer{padding:24px 20px;color:#666;font-size:13px}
+    code{background:#f4f4f8;padding:2px 6px;border-radius:4px}
+    /* 黃色按鈕樣式 */
+    .btn-yellow{background:#FFC107; color:#111}
+    .btn-yellow:hover{filter:brightness(0.95)}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>香港六合彩（Mark Six）｜最近200期結果下載（Excel）＋ 統計面板</h1>
+  </header>
+  <main>
+    <div class="card">
+      <header>
+        <strong>下載</strong>
+      </header>
+      <div class="content grid">
+        <div class="flex" id="topbar">
+          <button id="btnDownload" disabled>⬇️ 下載最近200期 Excel</button>
+          <button id="btnReload">🔄 重新載入數據</button>
+          <span class="spacer"></span>
+          <a id="btnJessLink" href="https://cwhui123.github.io/jess/" target="_blank" style="text-decoration:none;">
+            <button id="btnJess" class="btn-yellow">12 bets 產生</button>
+          </a>
+          <span id="status" class="muted">初始化中…</span>
+        </div>
+        <div class="src">
+          數據來源：
+          <a href="https://bet.hkjc.com/ch/marksix/results" target="_blank">香港賽馬會「攪珠結果」</a> ｜
+          <a href="https://github.com/icelam/mark-six-data-visualization" target="_blank">開源歷史數據（JSON 彙整）</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <header>
+        <strong>統計設定</strong>
+      </header>
+      <div class="content flex">
+        <div>展示「兩號同現配對」前 <input id="topK" type="number" min="10" step="10" value="30"> 名</div>
+        <span class="muted">（所有統計<strong>不計特別號</strong>）</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col card">
+        <header><strong>最近20期號碼出現次數</strong> <span id="last20_caption" class="muted"></span></header>
+        <div class="content">
+          <table id="tblFreq">
+            <thead><tr><th>排名</th><th>號碼</th><th>出現次數</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="col card">
+        <header><strong>最近200期兩號同時出現次數</strong> <span id="pairs_caption" class="muted"></span></header>
+        <div class="content">
+          <table id="tblPairs">
+            <thead><tr><th>排名</th><th>號碼A</th><th>號碼B</th><th>同現次數</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <header><strong>說明</strong></header>
+      <div class="content">
+        <ul>
+          <li>頁面會即時從公開 JSON 端點下載全量歷史數據，按日期由新到舊擷取<strong>最近200期</strong>；之後自動計算統計並啟用「下載 Excel」按鈕。</li>
+          <li>Excel 內包含三個工作表：<code>raw_200</code>（最近200期原始號碼）、<code>last20_freq</code>（最近20期頻率排行）、<code>pair_counts_200</code>（最近200期兩號碼同現次數）。</li>
+          <li>統計一律<strong>不包含特別號</strong>。</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    負責任博彩。未滿18歲人士請勿投注。數據以香港賽馬會公佈為準。
+  </footer>
+
+<script>
+(async function(){
+  const DATA_URLS = [
+    'https://raw.githubusercontent.com/icelam/schedule-scrape-experiment/master/data/all.json',
+    'https://raw.githubusercontent.com/icelam/mark-six-data-visualization/master/data/all.json'
+  ];
+
+  const $ = (sel)=>document.querySelector(sel);
+  const statusEl = $('#status');
+  const btn = $('#btnDownload');
+  const btnReload = $('#btnReload');
+  const topKInput = $('#topK');
+
+  let last200 = [];
+  let last20 = [];
+  let pairs200 = [];
+  let freq20 = [];
+
+  async function fetchFirstAvailable(urls){
+    let err;
+    for(const u of urls){
+      try{
+        const res = await fetch(u, {cache:'no-store'});
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        const data = await res.json();
+        return {url:u, data};
+      }catch(e){ err = e; }
+    }
+    throw err || new Error('無法下載數據');
+  }
+
+  function toIntArray(x){ return (Array.isArray(x)?x:[]).map(v=>parseInt(v,10)).filter(n=>Number.isInteger(n)); }
+
+  function preprocess(dataset){
+    const cleaned = dataset.map(r=>({
+      id: r.id,
+      date: new Date(r.date),
+      no: toIntArray(r.no),
+      sno: parseInt(r.sno,10)
+    })).filter(r=>r.no.length===6 && !isNaN(r.date));
+    cleaned.sort((a,b)=>b.date - a.date);
+    return cleaned;
+  }
+
+  function take(arr, n){ return arr.slice(0, Math.min(n, arr.length)); }
+
+  function buildFreqLast20(draws){
+    const counts = Array.from({length:50}, (_,i)=>({number:i, count:0}));
+    for(const d of draws){ for(const n of d.no){ counts[n].count++; } }
+    const out = counts.slice(1).sort((a,b)=> b.count - a.count || a.number - b.number);
+    return out;
+  }
+
+  function buildPairs200(draws){
+    const map = new Map();
+    for(const d of draws){
+      const arr = d.no.slice().sort((a,b)=>a-b);
+      for(let i=0;i<arr.length;i++){
+        for(let j=i+1;j<arr.length;j++){
+          const a = arr[i], b = arr[j];
+          const key = a+"-"+b;
+          map.set(key, (map.get(key)||0)+1);
+        }
+      }
+    }
+    const out = Array.from(map.entries()).map(([key, cnt])=>{
+      const [a,b] = key.split('-').map(x=>parseInt(x,10));
+      return {a,b,count:cnt};
+    }).sort((x,y)=> y.count - x.count || x.a - y.a || x.b - y.b);
+    return out;
+  }
+
+  function fmtDate(d){ const z=n=>String(n).padStart(2,'0'); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+
+  function renderTables(){
+    const tb1 = document.querySelector('#tblFreq tbody');
+    tb1.innerHTML = '';
+    freq20.forEach((row, idx)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${idx+1}</td><td><span class="pill">${row.number}</span></td><td>${row.count}</td>`;
+      tb1.appendChild(tr);
+    });
+
+    const k = Math.max(10, parseInt(topKInput.value,10)||30);
+    const tb2 = document.querySelector('#tblPairs tbody');
+    tb2.innerHTML = '';
+    pairs200.slice(0,k).forEach((row, idx)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${idx+1}</td><td>${row.a}</td><td>${row.b}</td><td><strong>${row.count}</strong></td>`;
+      tb2.appendChild(tr);
+    });
+
+    document.querySelector('#last20_caption').textContent = `（最近20期，已統計 ${last20.length} 期）`;
+    document.querySelector('#pairs_caption').textContent = `（最近200期，已統計 ${last200.length} 期；顯示前 ${Math.max(10, parseInt(topKInput.value,10)||30)} 名）`;
+  }
+
+  function buildExcelAndDownload(){
+    const wb = XLSX.utils.book_new();
+    const raw = [['draw_id','date','n1','n2','n3','n4','n5','n6','special']];
+    last200.forEach(d=> raw.push([d.id, fmtDate(d.date), ...d.no, d.sno]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(raw), 'raw_200');
+
+    const freqSheet = [['number','freq_last20']];
+    freq20.forEach(r=> freqSheet.push([r.number, r.count]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(freqSheet), 'last20_freq');
+
+    const pairSheet = [['num_a','num_b','co_occurrences']];
+    pairs200.forEach(p=> pairSheet.push([p.a, p.b, p.count]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pairSheet), 'pair_counts_200');
+
+    XLSX.writeFile(wb, 'marksix_latest_200.xlsx');
+  }
+
+  async function load(){
+    btn.disabled = true;
+    statusEl.textContent = '下載歷史數據中…';
+    try{
+      const {url, data} = await fetchFirstAvailable(DATA_URLS);
+      const cleaned = preprocess(data);
+      last200 = take(cleaned, 200);
+      last20 = take(cleaned, 20);
+      freq20 = buildFreqLast20(last20);
+      pairs200 = buildPairs200(last200);
+      renderTables();
+      statusEl.innerHTML = `✅ 數據已載入（來源：<code>${url}</code>）`;
+      statusEl.classList.remove('err');
+      statusEl.classList.add('ok');
+      btn.disabled = false;
+    }catch(e){
+      console.error(e);
+      statusEl.textContent = '❌ 載入數據失敗，請稍後再試或檢查網絡連線。';
+      statusEl.classList.add('err');
+      btn.disabled = true;
+    }
+  }
+
+  btn.addEventListener('click', buildExcelAndDownload);
+  btnReload.addEventListener('click', load);
+  topKInput.addEventListener('change', renderTables);
+
+  await load();
+})();
+</script>
+</body>
+</html>
